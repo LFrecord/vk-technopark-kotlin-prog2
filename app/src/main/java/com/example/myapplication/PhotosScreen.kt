@@ -1,6 +1,6 @@
 package com.example.myapplication
 
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -38,6 +38,8 @@ private const val PRELOAD_DISTANCE = 4
 fun PhotosScreen(
     state: UiState,
     onLoadMore: () -> Unit,
+    onHide: (Int) -> Unit,
+    onRestore: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     when {
@@ -48,7 +50,7 @@ fun PhotosScreen(
             }
         }
         // Ошибка при стартовой загрузке
-        state.items.isEmpty() && state.isError -> {
+        state.items.isEmpty() && state.isError && !state.canRestore -> {
             Column(
                 modifier.fillMaxSize(),
                 verticalArrangement = Arrangement.Center,
@@ -60,7 +62,34 @@ fun PhotosScreen(
                 }
             }
         }
-        else -> PhotosGrid(state, onLoadMore, modifier)
+        else -> PhotosContent(state, onLoadMore, onHide, onRestore, modifier)
+    }
+}
+
+@Composable
+private fun PhotosContent(
+    state: UiState,
+    onLoadMore: () -> Unit,
+    onHide: (Int) -> Unit,
+    onRestore: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(modifier.fillMaxSize()) {
+        Button(
+            onClick = onRestore,
+            enabled = state.canRestore,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 8.dp, vertical = 4.dp)
+        ) {
+            Text(stringResource(R.string.restore))
+        }
+        PhotosGrid(
+            state = state,
+            onLoadMore = onLoadMore,
+            onHide = onHide,
+            modifier = Modifier.weight(1f)
+        )
     }
 }
 
@@ -68,6 +97,7 @@ fun PhotosScreen(
 private fun PhotosGrid(
     state: UiState,
     onLoadMore: () -> Unit,
+    onHide: (Int) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
@@ -98,7 +128,10 @@ private fun PhotosGrid(
             Card(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clickable { showPhotoNotification(context, number) }
+                    .combinedClickable(
+                        onClick = { showPhotoNotification(context, number) },
+                        onLongClick = { onHide(index) }
+                    )
             ) {
                 AsyncImage(
                     model = photo.url,

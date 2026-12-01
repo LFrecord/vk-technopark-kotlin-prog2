@@ -37,6 +37,8 @@ class MainActivity : ComponentActivity() {
                     PhotosScreen(
                         state = state,
                         onLoadMore = viewModel::loadNext,
+                        onHide = viewModel::hide,
+                        onRestore = viewModel::restore,
                         modifier = Modifier.padding(innerPadding)
                     )
                 }

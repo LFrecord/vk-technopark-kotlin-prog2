@@ -10,18 +10,21 @@ import kotlinx.coroutines.launch
 
 data class UiState(
     val items: List<Photo> = emptyList(),
+    val canRestore: Boolean = false,
     val isLoading: Boolean = false,
     val isError: Boolean = false,
     val isEnd: Boolean = false
 )
 
-// ViewModel переживает поворот экрана, поэтому список не теряется
+// ViewModel переживает поворот экрана, поэтому список и стек скрытых не теряются
 class PhotosViewModel(app: Application) : AndroidViewModel(app) {
 
     private val repository = PhotosRepository(app)
     private val _state = MutableStateFlow(UiState())
     val state: StateFlow<UiState> = _state
 
+    // Стек скрытых карточек (LIFO): последняя скрытая возвращается первой
+    private val hidden = ArrayDeque<Photo>()
     private var page = 1
 
     init {
@@ -47,6 +50,29 @@ class PhotosViewModel(app: Application) : AndroidViewModel(app) {
             } catch (e: Exception) {
                 _state.update { it.copy(isLoading = false, isError = true) }
             }
+        }
+    }
+
+    fun hide(index: Int) {
+        val items = _state.value.items
+        if (index !in items.indices) return
+        val photo = items[index]
+        hidden.addLast(photo)
+        _state.update {
+            it.copy(
+                items = items.toMutableList().also { list -> list.removeAt(index) },
+                canRestore = true
+            )
+        }
+    }
+
+    fun restore() {
+        val photo = hidden.removeLastOrNull() ?: return
+        _state.update {
+            it.copy(
+                items = it.items + photo,
+                canRestore = hidden.isNotEmpty()
+            )
         }
     }
 }

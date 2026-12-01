@@ -4,6 +4,7 @@
     <string name="image_url" translatable="false">https://picsum.photos/id/%1$s/%2$d/%3$d</string>
     <string name="error_text">Не удалось загрузить данные</string>
     <string name="retry">Повторить</string>
+    <string name="restore">Вернуть</string>
     <string name="image_description">Картинка №%1$d</string>
     <string name="channel_name">Картинки</string>
     <string name="notification_title">Вы выбрали картинку</string>
